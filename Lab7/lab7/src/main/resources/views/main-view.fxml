@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.scene.control.Label?>
+<?import javafx.scene.layout.VBox?>
+
+<VBox xmlns="http://javafx.com/javafx/21"
+      xmlns:fx="http://javafx.com/fxml/1"
+      fx:controller="org.example.controller.MainController"
+      alignment="CENTER" spacing="10" prefWidth="800" prefHeight="600">
+    <Label text="Social Network - Main Window"/>
+</VBox>
