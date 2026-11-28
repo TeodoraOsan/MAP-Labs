@@ -5,20 +5,26 @@ import org.example.domain.Tuple;
 import org.example.domain.User;
 import org.example.domain.exception.DuplicateEntityException;
 import org.example.domain.exception.EntityNotFoundException;
+import org.example.util.observer.ChangeEventType;
+import org.example.util.observer.EntityChangeEvent;
+import org.example.util.observer.Observable;
+import org.example.util.observer.Observer;
 import org.example.util.paging.Page;
 import org.example.util.paging.Pageable;
 import org.example.repository.FriendshipDbRepository;
 import org.example.repository.Repository;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.stream.Collectors;
 
 /**
  * Service handling friendships.
  */
-public class FriendshipService {
+public class FriendshipService implements Observable<EntityChangeEvent<Friendship>> {
     private final Repository<Tuple<Long, Long>, Friendship> friendshipRepository;
     private final Repository<Long, User> userRepository;
+    private final List<Observer<EntityChangeEvent<Friendship>>> observers = new ArrayList<>();
 
     /**
      * Constructs a FriendshipService with the necessary repositories and validator.
@@ -29,6 +35,21 @@ public class FriendshipService {
                              Repository<Long, User> userRepository) {
         this.friendshipRepository = friendshipRepository;
         this.userRepository = userRepository;
+    }
+
+    @Override
+    public void addObserver(Observer<EntityChangeEvent<Friendship>> observer) {
+        observers.add(observer);
+    }
+
+    @Override
+    public void removeObserver(Observer<EntityChangeEvent<Friendship>> observer) {
+        observers.remove(observer);
+    }
+
+    @Override
+    public void notifyObservers(EntityChangeEvent<Friendship> event) {
+        observers.forEach(o -> o.update(event));
     }
 
     /**
@@ -48,6 +69,7 @@ public class FriendshipService {
             throw new DuplicateEntityException("The friendship already exists!");
         }
         friendshipRepository.save(friendship);
+        notifyObservers(new EntityChangeEvent<>(ChangeEventType.ADD, friendship));
         return friendship;
     }
 
@@ -62,8 +84,10 @@ public class FriendshipService {
         Long minId = Math.min(id1, id2);
         Long maxId = Math.max(id1, id2);
         Tuple<Long, Long> key = new Tuple<>(minId, maxId);
-        return friendshipRepository.delete(key)
+        Friendship deleted = friendshipRepository.delete(key)
                 .orElseThrow(() -> new EntityNotFoundException("The friendship does not exist!"));
+        notifyObservers(new EntityChangeEvent<>(ChangeEventType.DELETE, deleted));
+        return deleted;
     }
 
     /**

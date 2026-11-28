@@ -2,11 +2,16 @@ package org.example.service;
 
 import org.example.domain.User;
 import org.example.domain.UserCriteria;
+import org.example.util.observer.ChangeEventType;
+import org.example.util.observer.EntityChangeEvent;
+import org.example.util.observer.Observable;
+import org.example.util.observer.Observer;
 import org.example.util.paging.Page;
 import org.example.util.paging.Pageable;
 import org.example.repository.PagingRepository;
 import org.example.repository.Repository;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
@@ -15,9 +20,10 @@ import java.util.function.Predicate;
 /**
  * Service managing user operations.
  */
-public class UserService {
+public class UserService implements Observable<EntityChangeEvent<User>> {
     private final Repository<Long, User> userRepository;
     private FriendshipService friendshipService;
+    private final List<Observer<EntityChangeEvent<User>>> observers = new ArrayList<>();
 
     /**
      * Constructs a new UserService with the specified repository.
@@ -26,6 +32,21 @@ public class UserService {
     public UserService(Repository<Long, User> userRepository, FriendshipService friendshipService) {
         this.userRepository = Objects.requireNonNull(userRepository, "userRepository must not be null");
         this.friendshipService = Objects.requireNonNull(friendshipService, "friendshipService must not be null");
+    }
+
+    @Override
+    public void addObserver(Observer<EntityChangeEvent<User>> observer) {
+        observers.add(observer);
+    }
+
+    @Override
+    public void removeObserver(Observer<EntityChangeEvent<User>> observer) {
+        observers.remove(observer);
+    }
+
+    @Override
+    public void notifyObservers(EntityChangeEvent<User> event) {
+        observers.forEach(o -> o.update(event));
     }
 
     /**
@@ -37,6 +58,7 @@ public class UserService {
     public User addUser(String firstName, String lastName) {
         User user = new User(firstName, lastName);
         userRepository.save(user);
+        notifyObservers(new EntityChangeEvent<>(ChangeEventType.ADD, user));
         return user;
     }
 
@@ -48,7 +70,10 @@ public class UserService {
     public Optional<User> removeUser(Long userId) {
 
         Optional<User> deleted = userRepository.delete(userId);
-        deleted.ifPresent(u -> friendshipService.removeAllFriendshipsOfUser(userId));
+        deleted.ifPresent(u -> {
+            friendshipService.removeAllFriendshipsOfUser(userId);
+            notifyObservers(new EntityChangeEvent<>(ChangeEventType.DELETE, u));
+        });
         return deleted;
     }
 
