@@ -215,4 +215,35 @@ public class UserDbRepository implements PagingRepository<Long, User> {
         user.setId(id);
         return user;
     }
+
+    /**
+     * Updates an existing user's first name and last name in the database.
+     * @param entity the user with updated fields
+     * @return an {@link Optional} containing the updated user, or {@link Optional#empty()} if not found
+     * @throws IllegalArgumentException if entity or its ID is null
+     * @throws org.example.domain.exception.ValidationException if the user is invalid
+     * @throws RepositoryException if a database error occurs
+     */
+    public Optional<User> update(User entity) {
+        if (entity == null || entity.getId() == null) {
+            throw new IllegalArgumentException("Entity and ID must not be null!");
+        }
+        validator.validate(entity);
+
+        String sql = "UPDATE users SET first_name = ?, last_name = ? WHERE id = ?";
+        try (Connection connection = DriverManager.getConnection(url, username, password);
+             PreparedStatement statement = connection.prepareStatement(sql)) {
+            statement.setString(1, entity.getFirstName());
+            statement.setString(2, entity.getLastName());
+            statement.setLong(3, entity.getId());
+
+            int affectedRows = statement.executeUpdate();
+            if (affectedRows == 0) {
+                return Optional.empty();
+            }
+            return Optional.of(entity);
+        } catch (SQLException e) {
+            throw new RepositoryException("Database error: " + e.getMessage(), e);
+        }
+    }
 }

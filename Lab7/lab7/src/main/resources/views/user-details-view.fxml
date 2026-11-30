@@ -1,0 +1,60 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.geometry.Insets?>
+<?import javafx.scene.control.*?>
+<?import javafx.scene.layout.*?>
+
+<VBox xmlns="http://javafx.com/javafx/21"
+      xmlns:fx="http://javafx.com/fxml/1"
+      fx:controller="org.example.controller.UserDetailsController"
+      spacing="12" prefWidth="760" prefHeight="460">
+    <padding>
+        <Insets top="14" right="14" bottom="14" left="14"/>
+    </padding>
+
+    <Label fx:id="userHeaderLabel" text="User Profile" style="-fx-font-size: 16px; -fx-font-weight: bold;"/>
+
+    <HBox spacing="14" VBox.vgrow="ALWAYS">
+        <!-- Stânga: Friends (paginat) -->
+        <VBox spacing="8" HBox.hgrow="ALWAYS">
+            <Label text="Friends" style="-fx-font-weight: bold;"/>
+            <TableView fx:id="friendsTable" VBox.vgrow="ALWAYS">
+                <columns>
+                    <TableColumn fx:id="friendIdColumn" text="ID" prefWidth="50"/>
+                    <TableColumn fx:id="friendFirstNameColumn" text="First Name" prefWidth="130"/>
+                    <TableColumn fx:id="friendLastNameColumn" text="Last Name" prefWidth="130"/>
+                </columns>
+            </TableView>
+            <HBox spacing="10" alignment="CENTER">
+                <Button fx:id="prevFriendsBtn" text="Previous" onAction="#handlePrevFriendsPage"/>
+                <Label fx:id="friendsPageLabel" text="Page 0 of 0"/>
+                <Button fx:id="nextFriendsBtn" text="Next" onAction="#handleNextFriendsPage"/>
+            </HBox>
+        </VBox>
+
+        <!-- Dreapta: Friend Requests + Send Request -->
+        <VBox spacing="8" HBox.hgrow="ALWAYS">
+            <Label text="Received Friend Requests" style="-fx-font-weight: bold;"/>
+            <TableView fx:id="requestsTable" VBox.vgrow="ALWAYS">
+                <columns>
+                    <TableColumn fx:id="reqIdColumn" text="ID" prefWidth="45"/>
+                    <TableColumn fx:id="reqFromColumn" text="From ID" prefWidth="70"/>
+                    <TableColumn fx:id="reqStatusColumn" text="Status" prefWidth="95"/>
+                    <TableColumn fx:id="reqDateColumn" text="Date" prefWidth="140"/>
+                </columns>
+            </TableView>
+            <HBox spacing="10" alignment="CENTER">
+                <Button text="Accept" onAction="#handleApproveRequest"/>
+                <Button text="Reject" onAction="#handleRejectRequest"/>
+            </HBox>
+        </VBox>
+    </HBox>
+
+    <Separator/>
+
+    <HBox spacing="8" alignment="CENTER_LEFT">
+        <Label text="Send friend request to user ID:"/>
+        <TextField fx:id="targetUserIdField" prefWidth="100" promptText="e.g. 2"/>
+        <Button text="Send Request" onAction="#handleSendRequest"/>
+    </HBox>
+</VBox>

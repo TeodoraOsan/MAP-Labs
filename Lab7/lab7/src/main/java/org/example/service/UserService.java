@@ -132,4 +132,26 @@ public class UserService implements Observable<EntityChangeEvent<User>> {
         }
         throw new UnsupportedOperationException("Pagination is only supported for DATABASE repositories.");
     }
+
+    /**
+     * Updates an existing user's details and notifies observers.
+     * @param id        the ID of the user to update
+     * @param firstName the new first name
+     * @param lastName  the new last name
+     * @return the updated {@link User}
+     * @throws IllegalArgumentException if the user does not exist
+     */
+    public User updateUser(Long id, String firstName, String lastName) {
+        User existing = userRepository.findOne(id)
+                .orElseThrow(() -> new IllegalArgumentException("User with ID " + id + " does not exist!"));
+        User updated = new User(firstName, lastName);
+        updated.setId(id);
+
+        if (userRepository instanceof org.example.repository.UserDbRepository dbRepo) {
+            dbRepo.update(updated);
+            notifyObservers(new EntityChangeEvent<>(ChangeEventType.UPDATE, updated, existing));
+            return updated;
+        }
+        throw new UnsupportedOperationException("Update is only supported for DATABASE repositories.");
+    }
 }
