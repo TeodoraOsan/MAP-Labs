@@ -170,4 +170,16 @@ public class RepositoryFactory {
     public int getPageSize() {
         return pageSize;
     }
+
+    /**
+     * Creates and returns a repository instance for managing {@link org.example.domain.FriendRequest} entities.
+     * @return a {@link FriendRequestDbRepository} instance
+     * @throws RepositoryException if the configured repository type is not DATABASE
+     */
+    public FriendRequestDbRepository createFriendRequestRepository() {
+        if (repoType != RepositoryType.DATABASE) {
+            throw new RepositoryException("Friend requests are only supported for DATABASE repository type.");
+        }
+        return new FriendRequestDbRepository(dbUrl, dbUser, dbPassword);
+    }
 }
