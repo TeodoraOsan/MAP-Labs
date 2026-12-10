@@ -17,7 +17,7 @@ import org.example.repository.Repository;
 import org.example.repository.RepositoryFactory;
 import org.example.service.FriendRequestService;
 import org.example.service.FriendshipService;
-import org.example.service.RaportService;
+import org.example.service.ReportService;
 import org.example.service.UserService;
 
 import java.io.IOException;
@@ -50,7 +50,7 @@ public class StartApplication extends Application {
         FriendRequestService friendRequestService = new FriendRequestService(
                 friendRequestRepository, userRepository, friendshipService
         );
-        RaportService raportService = new RaportService(
+        ReportService reportService = new ReportService(
                 userRepository, friendshipRepository, friendRequestRepository
         );
 
@@ -58,7 +58,7 @@ public class StartApplication extends Application {
         Scene scene = new Scene(loader.load());
 
         MainController controller = loader.getController();
-        controller.setServices(userService, friendshipService, friendRequestService, pageSize);
+        controller.setServices(userService, friendshipService, friendRequestService, pageSize, reportService);
 
         primaryStage.setTitle("Social Network");
         primaryStage.setScene(scene);

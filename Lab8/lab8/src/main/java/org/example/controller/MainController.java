@@ -11,6 +11,7 @@ import javafx.stage.Stage;
 import org.example.domain.User;
 import org.example.service.FriendRequestService;
 import org.example.service.FriendshipService;
+import org.example.service.ReportService;
 import org.example.service.UserService;
 import org.example.util.observer.Event;
 import org.example.util.observer.Observer;
@@ -35,11 +36,13 @@ public class MainController implements Observer<Event> {
     @FXML private Button updateButton;
     @FXML private Button deleteButton;
     @FXML private Button detailsButton;
+    @FXML private Button reportsButton;
 
     private UserService userService;
     private FriendshipService friendshipService;
     private FriendRequestService friendRequestService;
     private int pageSize;
+    private ReportService reportService;
 
     private int pageNumber = 0;
     private int totalPages = 1;
@@ -54,6 +57,7 @@ public class MainController implements Observer<Event> {
         updateButton.disableProperty().bind(noSelection);
         deleteButton.disableProperty().bind(noSelection);
         detailsButton.disableProperty().bind(noSelection);
+        reportsButton.disableProperty().bind(noSelection);
 
         userTable.setRowFactory(tv -> {
             TableRow<User> row = new TableRow<>();
@@ -76,11 +80,13 @@ public class MainController implements Observer<Event> {
     public void setServices(UserService userService,
                             FriendshipService friendshipService,
                             FriendRequestService friendRequestService,
-                            int pageSize) {
+                            int pageSize,
+                            ReportService reportService ) {
         this.userService = userService;
         this.friendshipService = friendshipService;
         this.friendRequestService = friendRequestService;
         this.pageSize = pageSize;
+        this.reportService = reportService;
 
         this.userService.addObserver(this::update);
         loadPage();
@@ -144,6 +150,14 @@ public class MainController implements Observer<Event> {
         }
     }
 
+    @FXML
+    private void onOpenReports() {
+        User selected = userTable.getSelectionModel().getSelectedItem();
+        if (selected != null) {
+            openReports(selected);
+        }
+    }
+
     private void openForm(User user, String title) {
         try {
             FXMLLoader loader = new FXMLLoader(getClass().getResource("/views/edit-user-view.fxml"));
@@ -171,12 +185,28 @@ public class MainController implements Observer<Event> {
             detailsStage.setScene(new Scene(loader.load()));
 
             UserDetailsController controller = loader.getController();
-            controller.setServices(friendshipService, friendRequestService, user, detailsStage, pageSize);
+            controller.setServices(friendshipService, friendRequestService, user, detailsStage, pageSize, reportService, userService);
 
             detailsStage.setTitle("Profile - " + user.getFirstName() + " " + user.getLastName());
             detailsStage.show();
         } catch (IOException e) {
             MessageAlert.error(userTable, "Error", "Cannot open user details: " + e.getMessage());
+        }
+    }
+
+    private void openReports(User user) {
+        try {
+            FXMLLoader loader = new FXMLLoader(getClass().getResource("/views/reports-view.fxml"));
+            Stage reportsStage = new Stage();
+            reportsStage.setScene(new Scene(loader.load()));
+
+            ReportsController controller = loader.getController();
+            controller.setServices(reportService, userService, friendshipService, friendRequestService, user, reportsStage);
+
+            reportsStage.setTitle("Reports - " + user.getFirstName() + " " + user.getLastName());
+            reportsStage.show();
+        } catch (IOException e) {
+            MessageAlert.error(userTable, "Error", "Cannot open reports: " + e.getMessage());
         }
     }
 
@@ -191,6 +221,7 @@ public class MainController implements Observer<Event> {
             List<User> users = new ArrayList<>();
             page.getElementsOnPage().forEach(users::add);
             userTable.setItems(FXCollections.observableList(users));
+            userTable.refresh();
         } catch (RuntimeException e) {
             MessageAlert.error(userTable, "Database error", "Error while loading users: " + e.getMessage());
         }

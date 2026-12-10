@@ -14,7 +14,7 @@ import java.util.stream.Stream;
 /**
  * Service responsible for computing user and network reports using Java Streams.
  */
-public class RaportService {
+public class ReportService {
     private final Repository<Long, User> userRepository;
     private final Repository<Tuple<Long, Long>, Friendship> friendshipRepository;
     private final Repository<Long, FriendRequest> friendRequestRepository;
@@ -25,7 +25,7 @@ public class RaportService {
      * @param friendshipRepository    repository for accessing friendship data
      * @param friendRequestRepository repository for accessing friend request data
      */
-    public RaportService(Repository<Long, User> userRepository,
+    public ReportService(Repository<Long, User> userRepository,
                          Repository<Tuple<Long, Long>, Friendship> friendshipRepository,
                          Repository<Long, FriendRequest> friendRequestRepository) {
         this.userRepository = Objects.requireNonNull(userRepository, "userRepository must not be null");

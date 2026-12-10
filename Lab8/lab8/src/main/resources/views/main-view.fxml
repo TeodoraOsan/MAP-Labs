@@ -33,5 +33,6 @@
         <Button fx:id="updateButton" text="Update" onAction="#onUpdate"/>
         <Button fx:id="deleteButton" text="Delete" onAction="#onDelete"/>
         <Button fx:id="detailsButton" text="Friends &amp; Requests" onAction="#onOpenDetails"/>
+        <Button fx:id="reportsButton" text="Reports" onAction="#onOpenReports"/>
     </HBox>
 </VBox>
