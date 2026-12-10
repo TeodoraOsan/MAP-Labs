@@ -17,6 +17,7 @@ import org.example.repository.Repository;
 import org.example.repository.RepositoryFactory;
 import org.example.service.FriendRequestService;
 import org.example.service.FriendshipService;
+import org.example.service.RaportService;
 import org.example.service.UserService;
 
 import java.io.IOException;
@@ -48,6 +49,9 @@ public class StartApplication extends Application {
         FriendRequestDbRepository friendRequestRepository = factory.createFriendRequestRepository();
         FriendRequestService friendRequestService = new FriendRequestService(
                 friendRequestRepository, userRepository, friendshipService
+        );
+        RaportService raportService = new RaportService(
+                userRepository, friendshipRepository, friendRequestRepository
         );
 
         FXMLLoader loader = new FXMLLoader(getClass().getResource("/views/main-view.fxml"));
