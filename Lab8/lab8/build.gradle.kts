@@ -24,6 +24,8 @@ application {
 dependencies {
     testImplementation(platform("org.junit:junit-bom:6.0.0"))
     testImplementation("org.junit.jupiter:junit-jupiter")
+    testImplementation("org.mockito:mockito-core:5.25.0")
+    testImplementation("org.mockito:mockito-junit-jupiter:5.25.0")
     testRuntimeOnly("org.junit.platform:junit-platform-launcher")
 
     implementation("org.postgresql:postgresql:42.7.7")
@@ -31,4 +33,11 @@ dependencies {
 
 tasks.test {
     useJUnitPlatform()
+    jvmArgs(
+        "-XX:+EnableDynamicAgentLoading",
+        "-Dnet.bytebuddy.experimental=true",
+        "--add-opens", "org.example/org.example.service=ALL-UNNAMED",
+        "--add-opens", "org.example/org.example.repository=ALL-UNNAMED",
+        "--add-opens", "org.example/org.example.domain=ALL-UNNAMED"
+    )
 }
