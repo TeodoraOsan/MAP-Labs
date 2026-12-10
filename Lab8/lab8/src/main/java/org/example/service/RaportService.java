@@ -1,15 +1,15 @@
 package org.example.service;
 
-import org.example.domain.FriendRequest;
-import org.example.domain.Friendship;
-import org.example.domain.Tuple;
-import org.example.domain.User;
+import org.example.domain.*;
 import org.example.dto.report.*;
 import org.example.repository.Repository;
 
 import java.time.LocalDateTime;
-import java.util.List;
-import java.util.Objects;
+import java.time.YearMonth;
+import java.util.*;
+import java.util.function.Function;
+import java.util.stream.Collectors;
+import java.util.stream.Stream;
 
 /**
  * Service responsible for computing user and network reports using Java Streams.
@@ -34,6 +34,32 @@ public class RaportService {
     }
 
     /**
+     * Helper method that loads all friendships once and builds an adjacency map
+     * mapping each user ID to the set of their friends' IDs using {@code groupingBy}.
+     * @return a map from user ID to the set of connected friend IDs
+     */
+    private Map<Long, Set<Long>> buildAdjacencyMap() {
+        return friendshipRepository.findAll().stream()
+                .flatMap(f -> Stream.of(
+                        Map.entry(f.getFirstUserId(), f.getSecondUserId()),
+                        Map.entry(f.getSecondUserId(), f.getFirstUserId())
+                ))
+                .collect(Collectors.groupingBy(
+                        Map.Entry::getKey,
+                        Collectors.mapping(Map.Entry::getValue, Collectors.toSet())
+                ));
+    }
+
+    /**
+     * Helper method that loads all users once and indexes them by ID.
+     * @return a map from user ID to {@link User}
+     */
+    private Map<Long, User> loadUsersMap() {
+        return userRepository.findAll().stream()
+                .collect(Collectors.toMap(User::getId, user -> user));
+    }
+
+    /**
      * R1: Retrieves the chronological activity history (created friendships and sent/received friend requests) for a user within the specified time interval.
      * @param userId the ID of the current user
      * @param from   the start timestamp (inclusive)
@@ -45,8 +71,29 @@ public class RaportService {
         if (userId == null || from == null || to == null || from.isAfter(to)) {
             throw new IllegalArgumentException("Invalid user ID or time period!");
         }
-        // R1
-        return List.of();
+        Map<Long, User> usersById = loadUsersMap();
+
+        Stream<HistoryEntry> friendshipEntries = friendshipRepository.findAll().stream()
+                .filter(f -> f.getFirstUserId().equals(userId) || f.getSecondUserId().equals(userId))
+                .filter(f -> !f.getDate().isBefore(from) && !f.getDate().isAfter(to))
+                .map(f -> {
+                    Long otherId = f.getFirstUserId().equals(userId) ? f.getSecondUserId() : f.getFirstUserId();
+                    return new HistoryEntry("FRIENDSHIP", usersById.get(otherId), "ACCEPTED", f.getDate());
+                });
+
+        Stream<HistoryEntry> requestEntries = friendRequestRepository.findAll().stream()
+                .filter(r -> r.getFrom().equals(userId) || r.getTo().equals(userId))
+                .filter(r -> !r.getDate().isBefore(from) && !r.getDate().isAfter(to))
+                .map(r -> {
+                    boolean isSent = r.getFrom().equals(userId);
+                    Long otherId = isSent ? r.getTo() : r.getFrom();
+                    String type = isSent ? "REQUEST SENT" : "REQUEST RECEIVED";
+                    return new HistoryEntry(type, usersById.get(otherId), r.getStatus().name(), r.getDate());
+                });
+
+        return Stream.concat(friendshipEntries, requestEntries)
+                .sorted(Comparator.comparing(HistoryEntry::date))
+                .toList();
     }
 
     /**
@@ -60,8 +107,15 @@ public class RaportService {
         if (n <= 0) {
             throw new IllegalArgumentException("N must be positive!");
         }
-        // R2
-        return List.of();
+        Map<Long, Set<Long>> friendsByUser = buildAdjacencyMap();
+
+        return userRepository.findAll().stream()
+                .map(u -> new UserStat(u, friendsByUser.getOrDefault(u.getId(), Set.of()).size()))
+                .sorted(Comparator.comparingLong(UserStat::friendCount).reversed()
+                        .thenComparing(stat -> stat.user().getLastName(), String.CASE_INSENSITIVE_ORDER)
+                        .thenComparing(stat -> stat.user().getFirstName(), String.CASE_INSENSITIVE_ORDER))
+                .limit(n)
+                .toList();
     }
 
     /**
@@ -74,8 +128,21 @@ public class RaportService {
         if (userId == null) {
             throw new IllegalArgumentException("User ID must not be null!");
         }
-        // R3
-        return List.of();
+        Map<Long, User> usersById = loadUsersMap();
+        Map<Long, Set<Long>> friendsByUser = buildAdjacencyMap();
+        Set<Long> directFriends = friendsByUser.getOrDefault(userId, Set.of());
+
+        return directFriends.stream()
+                .flatMap(friendId -> friendsByUser.getOrDefault(friendId, Set.of()).stream())
+                .filter(candidateId -> !candidateId.equals(userId) && !directFriends.contains(candidateId))
+                .collect(Collectors.groupingBy(Function.identity(), Collectors.counting()))
+                .entrySet().stream()
+                .filter(entry -> usersById.containsKey(entry.getKey()))
+                .map(entry -> new FriendSuggestion(usersById.get(entry.getKey()), entry.getValue()))
+                .sorted(Comparator.comparingLong(FriendSuggestion::mutualFriendsCount).reversed()
+                        .thenComparing(s -> s.suggestedUser().getLastName(), String.CASE_INSENSITIVE_ORDER)
+                        .thenComparing(s -> s.suggestedUser().getFirstName(), String.CASE_INSENSITIVE_ORDER))
+                .toList();
     }
 
     /**
@@ -88,8 +155,16 @@ public class RaportService {
         if (userId == null) {
             throw new IllegalArgumentException("User ID must not be null!");
         }
-        // R4a
-        return List.of();
+        return friendRequestRepository.findAll().stream()
+                .filter(r -> r.getFrom().equals(userId) || r.getTo().equals(userId))
+                .collect(Collectors.groupingBy(
+                        FriendRequest::getStatus,
+                        () -> new EnumMap<>(FriendRequestStatus.class),
+                        Collectors.counting()
+                ))
+                .entrySet().stream()
+                .map(e -> new RequestStatusCount(e.getKey(), e.getValue()))
+                .toList();
     }
 
     /**
@@ -102,7 +177,15 @@ public class RaportService {
         if (userId == null) {
             throw new IllegalArgumentException("User ID must not be null!");
         }
-        // R4b
-        return List.of();
+        return friendshipRepository.findAll().stream()
+                .filter(f -> f.getFirstUserId().equals(userId) || f.getSecondUserId().equals(userId))
+                .collect(Collectors.groupingBy(
+                        f -> YearMonth.from(f.getDate()),
+                        TreeMap::new,
+                        Collectors.counting()
+                ))
+                .entrySet().stream()
+                .map(e -> new MonthFriendshipCount(e.getKey(), e.getValue()))
+                .toList();
     }
 }
