@@ -56,6 +56,5 @@
         <Label text="Send friend request to user ID:"/>
         <TextField fx:id="targetUserIdField" prefWidth="100" promptText="e.g. 2"/>
         <Button text="Send Request" onAction="#handleSendRequest"/>
-        <Button onAction="#handleOpenReports" text="Reports"/>
     </HBox>
 </VBox>

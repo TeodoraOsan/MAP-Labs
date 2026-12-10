@@ -185,7 +185,7 @@ public class MainController implements Observer<Event> {
             detailsStage.setScene(new Scene(loader.load()));
 
             UserDetailsController controller = loader.getController();
-            controller.setServices(friendshipService, friendRequestService, user, detailsStage, pageSize, reportService, userService);
+            controller.setServices(friendshipService, friendRequestService, user, detailsStage, pageSize);
 
             detailsStage.setTitle("Profile - " + user.getFirstName() + " " + user.getLastName());
             detailsStage.show();

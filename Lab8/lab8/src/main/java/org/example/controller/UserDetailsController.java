@@ -3,8 +3,6 @@ package org.example.controller;
 import javafx.collections.FXCollections;
 import javafx.collections.ObservableList;
 import javafx.fxml.FXML;
-import javafx.fxml.FXMLLoader;
-import javafx.scene.Scene;
 import javafx.scene.control.*;
 import javafx.scene.control.cell.PropertyValueFactory;
 import javafx.stage.Stage;
@@ -16,15 +14,12 @@ import org.example.domain.exception.RepositoryException;
 import org.example.domain.exception.ValidationException;
 import org.example.service.FriendRequestService;
 import org.example.service.FriendshipService;
-import org.example.service.ReportService;
-import org.example.service.UserService;
 import org.example.util.observer.EntityChangeEvent;
 import org.example.util.observer.Event;
 import org.example.util.observer.Observer;
 import org.example.util.paging.Page;
 import org.example.util.paging.Pageable;
 
-import java.io.IOException;
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.stream.StreamSupport;
@@ -37,8 +32,6 @@ public class UserDetailsController implements Observer<Event> {
     private FriendRequestService friendRequestService;
     private User currentUser;
     private int pageSize;
-    private ReportService reportService;
-    private UserService userService;
 
     private int currentFriendsPage = 0;
     private int totalFriendsPages = 0;
@@ -88,15 +81,11 @@ public class UserDetailsController implements Observer<Event> {
                             FriendRequestService friendRequestService,
                             User currentUser,
                             Stage stage,
-                            int pageSize,
-                            ReportService reportService,
-                            UserService userService) {
+                            int pageSize) {
         this.friendshipService = friendshipService;
         this.friendRequestService = friendRequestService;
         this.currentUser = currentUser;
         this.pageSize = pageSize;
-        this.reportService = reportService;
-        this.userService = userService;
 
         userHeaderLabel.setText(currentUser.getFirstName() + " " + currentUser.getLastName()
                 + " (ID: " + currentUser.getId() + ")");
@@ -207,23 +196,6 @@ public class UserDetailsController implements Observer<Event> {
             }
         } catch (ValidationException | RepositoryException | IllegalArgumentException e) {
             MessageAlert.error(requestsTable, "Operation failed", e.getMessage());
-        }
-    }
-
-    @FXML
-    private void handleOpenReports() {
-        try {
-            FXMLLoader loader = new FXMLLoader(getClass().getResource("/views/reports-view.fxml"));
-            Stage reportsStage = new Stage();
-            reportsStage.setScene(new Scene(loader.load()));
-
-            ReportsController controller = loader.getController();
-            controller.setServices(reportService, userService, friendshipService, friendRequestService, currentUser, reportsStage);
-
-            reportsStage.setTitle("Reports - " + currentUser.getFirstName() + " " + currentUser.getLastName());
-            reportsStage.show();
-        } catch (IOException e) {
-            MessageAlert.error(friendsTable, "Error", "Cannot open reports: " + e.getMessage());
         }
     }
 
